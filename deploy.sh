@@ -24,6 +24,12 @@ const db = require('./db/database');
       .replace(/^-+/, '').replace(/-+$/, '');
   }
 
+  // Garantir que colunas slug existem (migration manual caso server ainda não reiniciou)
+  try { db.prepare('ALTER TABLE videos ADD COLUMN slug TEXT').run(); console.log('Coluna slug adicionada em videos'); }
+  catch(e) { console.log('Coluna slug em videos ja existe'); }
+  try { db.prepare('ALTER TABLE articles ADD COLUMN slug TEXT').run(); console.log('Coluna slug adicionada em articles'); }
+  catch(e) { console.log('Coluna slug em articles ja existe'); }
+
   // Videos
   const videos = db.prepare('SELECT id, title FROM videos WHERE slug IS NULL OR slug = \"\"').all();
   console.log('Videos sem slug:', videos.length);
