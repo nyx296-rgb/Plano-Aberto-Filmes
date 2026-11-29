@@ -145,8 +145,8 @@ router.get('/videos/:id', (req, res) => {
     video = db.prepare('SELECT * FROM videos WHERE id = ?').get(param);
   } else {
     // Lookup by stored slug
-    const video = db.prepare('SELECT * FROM videos WHERE slug = ?').get(param);
-    if (video) return res.json(video);
+    const videoBySlug = db.prepare('SELECT * FROM videos WHERE slug = ?').get(param);
+    if (videoBySlug) return res.json(videoBySlug);
     
     // Fallback: generate slug from title for backward compatibility
     const allVideos = db.prepare('SELECT * FROM videos').all();

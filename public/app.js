@@ -110,7 +110,7 @@ function articleCard(a) {
     const statsId = `stats-article-${a.id}`;
     setTimeout(() => renderCardStats('article', a.id, statsId), 0);
     return `
-    <article class="card fade-in" onclick="navigate('/articles/${createSlug(a.title)}')">
+    <article class="card fade-in" onclick="navigate('/articles/' + (a.slug || createSlug(a.title)))">
         ${a.image_url ? `
         <div class="thumbnail">
             <img src="${escHtml(a.image_url)}" alt="${escHtml(a.title)}" loading="lazy">
@@ -132,7 +132,7 @@ function videoCard(v) {
     const statsId = `stats-video-${v.id}`;
     setTimeout(() => renderCardStats('video', v.id, statsId), 0);
     return `
-    <article class="card fade-in" onclick="navigate('/videos/${createSlug(v.title)}')">
+    <article class="card fade-in" onclick="navigate('/videos/' + (v.slug || createSlug(v.title)))">
         <div class="thumbnail">
             ${thumb ? `<img src="${escHtml(thumb)}" alt="${escHtml(v.title)}" loading="lazy">` : '<div style="width:100%;height:100%;background:#111;"></div>'}
             <div class="play-btn">
@@ -271,7 +271,7 @@ async function renderArticle(id) {
             </header>
             ${a.image_url ? `<img src="${escHtml(a.image_url)}" class="article-image" alt="">` : ''}
             <div class="prose">${a.content || ''}</div>
-            ${renderSharePanel(window.location.origin + '/articles/' + createSlug(a.title), a.title)}
+            ${renderSharePanel(window.location.origin + '/articles/' + (a.slug || createSlug(a.title)), a.title)}
             <div class="article-footer">
                 <button class="btn-secondary" onclick="toggleLike('article','${id}',this)">
                     ${stats.liked ? '❤️ Curtiu' : '🤍 Curtir'}
@@ -331,7 +331,7 @@ async function renderVideo(id) {
                 <iframe src="https://www.youtube.com/embed/${ytId}" frameborder="0" allowfullscreen></iframe>
             </div>` : ''}
             <div class="prose">${v.description || v.content || ''}</div>
-            ${renderSharePanel(window.location.origin + '/videos/' + createSlug(v.title), v.title)}
+            ${renderSharePanel(window.location.origin + '/videos/' + (v.slug || createSlug(v.title)), v.title)}
             <div class="video-footer">
                 <div>
                     <button class="btn-secondary" onclick="toggleLike('video','${id}',this)">
@@ -563,7 +563,7 @@ async function renderNews() {
                 <h1 class="section-title mb-12">Notícias</h1>
                 <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
                     ${news.map(a => `
-                    <article class="card fade-in" onclick="navigate('/articles/${createSlug(a.title)}')">
+                    <article class="card fade-in" onclick="navigate('/articles/' + (a.slug || createSlug(a.title)))">
                         ${a.image_url ? `
                         <div class="thumbnail">
                             <img src="${escHtml(a.image_url)}" alt="${escHtml(a.title)}" loading="lazy">
