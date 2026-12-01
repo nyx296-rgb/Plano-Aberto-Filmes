@@ -45,6 +45,14 @@ async function init() {
   return initPromise;
 }
 
+function makeSlug(title) {
+  return String(title || '').toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/-{2,}/g, '-')
+    .replace(/^-+/, '').replace(/-+$/, '');
+}
+
 function initializeSchema() {
   if (!db) throw new Error('Database not initialized');
 
@@ -155,6 +163,34 @@ function initializeSchema() {
 
   // Schema migrations: articles table - slug column
   try { db.run("ALTER TABLE videos ADD COLUMN slug TEXT UNIQUE"); } catch(e) {}
+
+  // Normalize slugs for consistent URLs and view aggregation
+  try {
+    const artRes = db.exec('SELECT id, title, slug FROM articles');
+    if (artRes.length && artRes[0].values.length) {
+      const cols = artRes[0].columns;
+      artRes[0].values.forEach(row => {
+        const obj = {};
+        cols.forEach((c, i) => { obj[c] = row[i]; });
+        const ns = makeSlug(obj.title);
+        if (ns && ns !== obj.slug) {
+          try { db.run('UPDATE articles SET slug = ? WHERE id = ?', [ns, obj.id]); } catch(e) {}
+        }
+      });
+    }
+    const vidRes = db.exec('SELECT id, title, slug FROM videos');
+    if (vidRes.length && vidRes[0].values.length) {
+      const cols = vidRes[0].columns;
+      vidRes[0].values.forEach(row => {
+        const obj = {};
+        cols.forEach((c, i) => { obj[c] = row[i]; });
+        const ns = makeSlug(obj.title);
+        if (ns && ns !== obj.slug) {
+          try { db.run('UPDATE videos SET slug = ? WHERE id = ?', [ns, obj.id]); } catch(e) {}
+        }
+      });
+    }
+  } catch(e) {}
 
   // Schema migrations: comments table
   try { db.run("ALTER TABLE comments ADD COLUMN parent_id INTEGER"); } catch(e) {}

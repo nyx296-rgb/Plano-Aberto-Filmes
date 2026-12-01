@@ -27,6 +27,10 @@ const { authenticateToken } = authRoutes;
 const userRoutes = require('./routes/users');
 const contentRoutes = require('./routes/content');
 
+function makeSlugServer(title) {
+  return String(title || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/-{2,}/g, '-').replace(/^-+/, '').replace(/-+$/, '');
+}
+
 const app = express();
 app.enable('trust proxy');
 const PORT = process.env.PORT || 8080;
@@ -250,7 +254,8 @@ app.get(['/articles/:slug', '/news/:slug'], (req, res) => {
     item = db.prepare('SELECT * FROM articles WHERE slug = ?').get(slug);
   } else {
     const all = db.prepare('SELECT * FROM articles').all();
-    item = all.find(a => a.slug === slug);
+    const normalized = slug.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/-{2,}/g, '-').replace(/^-+/, '').replace(/-+$/, '');
+    item = all.find(a => a.slug === slug || makeSlugServer(a.title) === normalized || makeSlugServer(a.slug) === normalized);
   }
 
   let ogTags = '';
@@ -289,7 +294,8 @@ app.get('/videos/:slug', (req, res) => {
     item = db.prepare('SELECT * FROM videos WHERE slug = ?').get(slug);
   } else {
     const all = db.prepare('SELECT * FROM videos').all();
-    item = all.find(v => v.slug === slug);
+    const normalized = slug.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/-{2,}/g, '-').replace(/^-+/, '').replace(/-+$/, '');
+    item = all.find(v => v.slug === slug || makeSlugServer(v.title) === normalized || makeSlugServer(v.slug) === normalized);
   }
 
   let ogTags = '';

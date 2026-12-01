@@ -16,19 +16,41 @@ function slugify(text) {
   return String(text || '').toLowerCase()
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '') // remove accents
     .replace(/[^a-z0-9]+/g, '-')
-    .replace(/-+$/, '').replace(/^-+/, '');
+    .replace(/-{2,}/g, '-')
+    .replace(/^-+/, '').replace(/-+$/, '');
+}
+
+function normalizeContentSlug(title) {
+  return slugify(title);
+}
+
+function getContentPathVariants(type, content) {
+  if (!content) return [];
+  const id = content.id;
+  const storedSlug = content.slug || '';
+  const normSlug = normalizeContentSlug(content.title);
+  const prefixes = type === 'article' ? ['/articles/', '/news/'] : ['/videos/'];
+  const suffixes = [String(id), storedSlug, normSlug].filter(Boolean);
+  const out = [];
+  prefixes.forEach(prefix => suffixes.forEach(suffix => out.push(prefix + suffix)));
+  return [...new Set(out)];
 }
 
 // Helper to resolve slug/id to numeric id
 function resolveContentId(type, idOrSlug) {
-  if (!isNaN(idOrSlug) && idOrSlug !== '') return parseInt(idOrSlug);
-  
-  const cleanIdOrSlug = slugify(idOrSlug);
+  if (!isNaN(idOrSlug) && idOrSlug !== '') return parseInt(idOrSlug, 10);
+
+  const raw = String(idOrSlug || '').trim();
+  const cleanIdOrSlug = slugify(raw);
   const table = type === 'article' ? 'articles' : 'videos';
   // Whitelist table name to prevent SQL injection
   if (table !== 'articles' && table !== 'videos') return null;
-  const items = db.prepare(`SELECT id, title FROM ${table}`).all();
-  const item = items.find(i => slugify(i.title) === cleanIdOrSlug);
+  const items = db.prepare(`SELECT id, title, slug FROM ${table}`).all();
+  const item = items.find(i =>
+    (i.slug && i.slug === raw) ||
+    (i.slug && slugify(i.slug) === cleanIdOrSlug) ||
+    slugify(i.title) === cleanIdOrSlug
+  );
   return item ? item.id : null;
 }
 
@@ -42,13 +64,16 @@ router.get('/public/:type/:id', (req, res) => {
   const table = type === 'article' ? 'articles' : 'videos';
   // Whitelist table name to prevent SQL injection
   if (table !== 'articles' && table !== 'videos') return res.json({ likes: 0, views: 0, comments: [] });
-  const content = db.prepare(`SELECT id, title FROM ${table} WHERE id = ?`).get(contentId);
+  const content = db.prepare(`SELECT id, title, slug FROM ${table} WHERE id = ?`).get(contentId);
   let numericId = contentId;
   if (content && isNaN(id)) numericId = content.id;
-  
+
   const ipHash = getIpHash(req);
+  const pathVariants = getContentPathVariants(type, content);
   const likesCount = db.prepare('SELECT COUNT(*) as count FROM likes WHERE content_id = ? AND content_type = ?').get(contentId, type).count;
-  const viewsCount = db.prepare('SELECT COUNT(*) as count FROM page_views WHERE path = ? OR path = ?').get('/' + type + 's/' + numericId, '/' + type + 's/' + id).count;
+  const viewsCount = pathVariants.length
+    ? db.prepare(`SELECT COUNT(*) as count FROM page_views WHERE path IN (${pathVariants.map(() => '?').join(',')})`).get(...pathVariants).count
+    : 0;
   
   const comments = db.prepare(`
     SELECT c.id, c.author_name, c.content, c.created_at, c.parent_id, c.user_id, c.ip_hash, c.edited,

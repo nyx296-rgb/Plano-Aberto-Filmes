@@ -35,9 +35,10 @@ router.get('/articles/:id', (req, res) => {
     
     // Fallback: generate slug from title for backward compatibility
     const allArticles = db.prepare('SELECT * FROM articles').all();
+    const normalizedParam = makeSlug(param);
     const foundArticle = allArticles.find(a => {
       const slug = makeSlug(a.title);
-      return slug === param;
+      return slug === param || slug === normalizedParam || a.slug === param;
     });
     article = foundArticle;
   }
@@ -150,9 +151,10 @@ router.get('/videos/:id', (req, res) => {
     
     // Fallback: generate slug from title for backward compatibility
     const allVideos = db.prepare('SELECT * FROM videos').all();
+    const normalizedParamV = makeSlug(param);
     video = allVideos.find(v => {
       const slug = makeSlug(v.title);
-      return slug === param;
+      return slug === param || slug === normalizedParamV || v.slug === param;
     });
   }
 
